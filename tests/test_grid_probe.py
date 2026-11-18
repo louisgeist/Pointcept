@@ -382,3 +382,46 @@ class TestPooledFeatureExtractor(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+try:
+    import spconv.pytorch as _spconv  # noqa: F401
+    from spconv.pytorch.core import ConvAlgo as _ConvAlgo
+
+    HAS_SPCONV = True
+except ImportError:
+    HAS_SPCONV = False
+
+
+if HAS_SPCONV:
+
+    @MODELS.register_module("_TestSpconvBackbone")
+    class _SpconvBackbone(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.conv = _spconv.SubMConv3d(4, 4, kernel_size=3, indice_key="s")
+            self.down = _spconv.SparseConv3d(4, 4, kernel_size=2, stride=2)
+
+        def forward(self, point):
+            return point
+
+
+@unittest.skipUnless(HAS_SPCONV, "spconv required")
+class TestSpconvNativeAlgo(unittest.TestCase):
+    """spconv_native_algo=True sets every backbone sparse conv to ConvAlgo.Native."""
+
+    def _algos(self, **kwargs):
+        model = GridProbeSegmentorV2(
+            probes={"p": dict(criteria=[])},
+            backbone_out_channels=4,
+            num_classes=2,
+            backbone=dict(type="_TestSpconvBackbone"),
+            **kwargs,
+        )
+        return [model.backbone.conv.algo, model.backbone.down.algo]
+
+    def test_native_when_requested(self):
+        self.assertEqual(self._algos(spconv_native_algo=True), [_ConvAlgo.Native] * 2)
+
+    def test_default_algo_untouched(self):
+        self.assertNotIn(_ConvAlgo.Native, self._algos())

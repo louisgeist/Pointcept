@@ -143,6 +143,7 @@ wandb_run_name = (
 # model settings
 model = dict(
     type="GridProbeSegmentorV2",
+    spconv_native_algo=True,  # the spconv auto-tuner finds no kernel for the frozen SpUNet on A100
     probes=probes,
     num_classes=num_classes,
     ignore_index=ignore_index,

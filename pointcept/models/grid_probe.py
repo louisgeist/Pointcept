@@ -30,6 +30,21 @@ from pointcept.models.utils.structure import Point
 from .builder import MODELS, build_model
 from .default import LearnedMaskedFeatMixin, _safe_segment_csr_mean
 
+def _force_native_conv_algo(module):
+    """Set every spconv sparse conv layer of ``module`` to ConvAlgo.Native; returns their count."""
+    try:
+        import spconv.pytorch as spconv
+        from spconv.pytorch.core import ConvAlgo
+    except ImportError:
+        return 0
+    n = 0
+    for m in module.modules():
+        if isinstance(m, spconv.conv.SparseConvolution):
+            m.algo = ConvAlgo.Native
+            n += 1
+    return n
+
+
 _INPUT_NORM_P = {
     "l1": 1,
     "l2": 2,
@@ -218,6 +233,11 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
     downstream dataset, and DropPath / Dropout (including KPConvX's
     DropPathPack) stay inactive. Learned masked-feat fill values are frozen
     too. There is deliberately no opt-out.
+
+    spconv_native_algo=True forces spconv's native gather-scatter algorithm in
+    every sparse conv layer of the backbone, bypassing its kernel auto-tuner
+    (as tools/probe_pureforest.py does). The frozen SpUNet forward on A100
+    otherwise fails with "can't find suitable algorithm" (ConvTunerSimple).
     """
 
     def __init__(
@@ -232,6 +252,7 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
         feature_mask_values=None,
         drop_leading_channels=0,
         channel_blocks=None,
+        spconv_native_algo=False,
     ):
         super().__init__()
         if not isinstance(probes, Mapping) or len(probes) == 0:
@@ -278,6 +299,8 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
             )
 
         self.backbone = build_model(backbone)
+        if spconv_native_algo:
+            _force_native_conv_algo(self.backbone)
         self.heads = nn.ModuleDict()
         self.criteria_by_task = {}
         for name, probe_cfg in self.probe_configs.items():
