@@ -45,6 +45,32 @@ def _force_native_conv_algo(module):
     return n
 
 
+def _run_spconv_in_weight_dtype(module):
+    """Casts the input features of every spconv conv of ``module`` to the weight dtype; returns their count.
+
+    In eval mode spconv 2.3 calls ``ops.implicit_gemm`` without the fp16 cast of its train path, so
+    under AMP fp16 features meet fp32 weights and the tuner fails ("can't find suitable algorithm for 0").
+    With this hook those convs run in fp32 while the rest of the backbone stays under autocast (LitePT
+    attention needs fp16 for flash_attn, so AMP cannot simply be turned off).
+    """
+    try:
+        import spconv.pytorch as spconv
+    except ImportError:
+        return 0
+
+    def cast_features(conv, args):
+        x = args[0]
+        if x.features.dtype != conv.weight.dtype:
+            return (x.replace_feature(x.features.to(conv.weight.dtype)),) + tuple(args[1:])
+
+    n = 0
+    for m in module.modules():
+        if isinstance(m, spconv.conv.SparseConvolution):
+            m.register_forward_pre_hook(cast_features)
+            n += 1
+    return n
+
+
 _INPUT_NORM_P = {
     "l1": 1,
     "l2": 2,
@@ -238,6 +264,9 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
     every sparse conv layer of the backbone, bypassing its kernel auto-tuner
     (as tools/probe_pureforest.py does). The frozen SpUNet forward on A100
     otherwise fails with "can't find suitable algorithm" (ConvTunerSimple).
+
+    spconv_fp32=True runs the backbone's sparse convs in fp32 (their weight dtype) under AMP: in
+    eval mode spconv does not cast its weights to fp16, and the mixed-dtype call has no kernel.
     """
 
     def __init__(
@@ -253,6 +282,7 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
         drop_leading_channels=0,
         channel_blocks=None,
         spconv_native_algo=False,
+        spconv_fp32=False,
     ):
         super().__init__()
         if not isinstance(probes, Mapping) or len(probes) == 0:
@@ -301,6 +331,8 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
         self.backbone = build_model(backbone)
         if spconv_native_algo:
             _force_native_conv_algo(self.backbone)
+        if spconv_fp32:
+            _run_spconv_in_weight_dtype(self.backbone)
         self.heads = nn.ModuleDict()
         self.criteria_by_task = {}
         for name, probe_cfg in self.probe_configs.items():
