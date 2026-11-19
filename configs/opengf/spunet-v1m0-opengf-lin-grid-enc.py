@@ -47,7 +47,7 @@ num_worker = 24 * num_gpu
 num_worker_test = 2
 mix_prob = 0
 empty_cache = False
-enable_amp = True
+enable_amp = False  # fp16 frozen SpUNet forward: spconv tuner finds no kernel on A100; Native algo crashes (OpenGF)
 
 # dataset settings
 dataset_type = "OpenGFDataset"
@@ -143,7 +143,6 @@ wandb_run_name = (
 # model settings
 model = dict(
     type="GridProbeSegmentorV2",
-    spconv_native_algo=True,  # the spconv auto-tuner finds no kernel for the frozen SpUNet on A100
     probes=probes,
     num_classes=num_classes,
     ignore_index=ignore_index,
