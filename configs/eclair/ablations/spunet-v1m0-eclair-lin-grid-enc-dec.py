@@ -41,7 +41,7 @@ num_worker = 24
 num_worker_test = 2
 mix_prob = 0.8
 empty_cache = False
-enable_amp = True
+enable_amp = False  # fp16 frozen SpUNet forward: spconv tuner finds no kernel on A100; Native algo crashes (OpenGF)
 
 dataset_type = "ECLAIRDataset"
 data_root = "data/eclair"

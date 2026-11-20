@@ -214,6 +214,7 @@ model = dict(
         dec_traceable=False,
     ),
     freeze_backbone=True,
+    spconv_fp32=True,  # frozen backbone in eval + AMP: spconv has no fp16-feature/fp32-weight kernel
     feature_mask_values=dict(
         enable=True,
         masked_feat_keys=["color", "strength"],
