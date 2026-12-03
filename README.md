@@ -238,12 +238,13 @@ Linear probes of the frozen backbones (Tab. 3; macro-F1 on H3D, ground IoU on Op
 
 The code is released under the [MIT license](LICENSE), as Pointcept. `pointcept/models/kpconvx/` comes from
 [ml-kpconvx](https://github.com/apple-aiml-research/ml-kpconvx/tree/main/Pointcept-wrapper) (MIT, © Apple Inc.,
-[license](pointcept/models/kpconvx/LICENSE)). The dataset has its own license, given on its
+[license](pointcept/models/kpconvx/LICENSE)); `pointcept/models/volt/` is ported from
+[Volt](https://github.com/YilmazKadir/Volt) (MIT, © 2026 Kadir Yilmaz, [license](pointcept/models/volt/LICENSE)). The dataset has its own license, given on its
 [Hugging Face page](https://huggingface.co/datasets/LouisGeist/MALiBU3D).
 
 This work builds on [Pointcept](https://github.com/Pointcept/Pointcept) and on the models
 [Point Transformer V3](https://github.com/Pointcept/PointTransformerV3), [Sonata](https://github.com/facebookresearch/sonata),
-[LitePT](https://github.com/prs-eth/LitePT) and [KPConvX](https://github.com/apple-aiml-research/ml-kpconvx); please cite
+[LitePT](https://github.com/prs-eth/LitePT), [Volt](https://github.com/YilmazKadir/Volt) and [KPConvX](https://github.com/apple-aiml-research/ml-kpconvx); please cite
 them as well when you use them. The LiDAR HD point clouds and the FLAIR-HUB annotations are produced by
 [IGN](https://www.ign.fr).
 

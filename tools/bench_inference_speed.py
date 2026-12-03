@@ -85,7 +85,12 @@ DEFAULT_CONFIGS = {
     # backbone at inference, without the SSL MultiView model. Not PT-v3-malibu
     # (`ptv3` above, decoder + multitask heads).
     "sonata": "configs/malibu3d/probe/sonata-v1m2-malibu3d-lin.py",
+    # Volt-S (0.3 m voxels, 1.5 m patches) distilled from the SpUNet. The SpUNet
+    # teacher is built (its weights file must exist) but only runs in training.
+    "volt": "configs/malibu3d/multi-volt-s-v1m0-malibu3d.py",
 }
+# The five MALiBU3D paper baselines (default --backbones).
+PAPER_BACKBONES = ["litept_b", "ptv3", "kpconvx", "spunet", "sonata"]
 
 # sonata-v1m2-malibu3d-lin.py has train/val only; reuse the grid-probe test
 # pipeline (same MALiBU3D tiles, test_single_fragment=True, no max_sample).
@@ -116,9 +121,9 @@ def parse_args():
     parser.add_argument(
         "--backbones",
         nargs="+",
-        default=list(DEFAULT_CONFIGS.keys()),
+        default=PAPER_BACKBONES,
         choices=list(DEFAULT_CONFIGS.keys()),
-        help="Subset of backbones to benchmark (default: all 5).",
+        help="Subset of backbones to benchmark (default: the 5 paper baselines).",
     )
     parser.add_argument(
         "--configs",
@@ -136,6 +141,18 @@ def parse_args():
     )
     parser.add_argument(
         "--split", default="test", help="Override data.test.split for all backbones."
+    )
+    parser.add_argument(
+        "--data-root",
+        default=None,
+        help="Override data.test.data_root for all backbones.",
+    )
+    parser.add_argument(
+        "--tile-names-from",
+        default=None,
+        metavar="SUMMARY_JSON",
+        help="Reuse the exact tile_names of a previous bench summary.json instead of "
+        "sampling (--num-tiles is then set to their count).",
     )
     parser.add_argument(
         "--num-tiles",
@@ -191,8 +208,14 @@ def parse_args():
     parser.add_argument(
         "--amp",
         action="store_true",
-        help="Wrap the GPU forward in torch.autocast (default: off, fp32, matching "
-        "MultiTaskTester's real eval-time behavior).",
+        help="Wrap the GPU forward in torch.autocast (float16) for every backbone "
+        "(default: off, fp32).",
+    )
+    parser.add_argument(
+        "--amp-from-config",
+        action="store_true",
+        help="Per backbone, autocast exactly as the tester does (cfg.enable_amp_eval "
+        "with cfg.amp_dtype; fp32 when it is off). Overrides --amp.",
     )
     parser.add_argument(
         "--out-dir",
@@ -216,7 +239,7 @@ def resolve_config_paths(args):
     return {name: paths[name] for name in args.backbones}
 
 
-def build_test_dataset(cfg_path, csv_manifest, split, name=None):
+def build_test_dataset(cfg_path, csv_manifest, split, name=None, data_root=None):
     from pointcept.utils.config import Config
     from pointcept.datasets.builder import build_dataset
 
@@ -240,6 +263,8 @@ def build_test_dataset(cfg_path, csv_manifest, split, name=None):
         test_cfg["csv_manifest"] = csv_manifest
     if split is not None:
         test_cfg["split"] = split
+    if data_root is not None:
+        test_cfg["data_root"] = data_root
     dataset = build_dataset(test_cfg)
     return cfg, dataset
 
@@ -334,7 +359,7 @@ def _pin_cpu_tensors(input_dict):
     return input_dict
 
 
-def _timed_h2d_and_forward(model, input_dict, args, device_type):
+def _timed_h2d_and_forward(model, input_dict, args, device_type, autocast_dtype=None):
     start_ev, end_ev = (
         torch.cuda.Event(enable_timing=True),
         torch.cuda.Event(enable_timing=True),
@@ -356,7 +381,11 @@ def _timed_h2d_and_forward(model, input_dict, args, device_type):
     )
     start_ev.record()
     with torch.no_grad():
-        with torch.autocast(device_type=device_type, enabled=args.amp):
+        with torch.autocast(
+            device_type=device_type,
+            dtype=autocast_dtype,
+            enabled=autocast_dtype is not None,
+        ):
             model(gpu_input)
     end_ev.record()
     torch.cuda.synchronize()
@@ -371,7 +400,9 @@ def _bench_collate(batch):
     return collate_fn([fragment])
 
 
-def benchmark_sequential(name, dataset, indices, tile_names, model, args):
+def benchmark_sequential(
+    name, dataset, indices, tile_names, model, args, autocast_dtype=None
+):
     from pointcept.datasets.utils import collate_fn
 
     device_type = "cuda" if str(args.device).startswith("cuda") else "cpu"
@@ -389,7 +420,7 @@ def benchmark_sequential(name, dataset, indices, tile_names, model, args):
             cpu_ms = (time.perf_counter() - t0) * 1000.0
 
             transfer_ms, gpu_ms, num_points = _timed_h2d_and_forward(
-                model, input_dict, args, device_type
+                model, input_dict, args, device_type, autocast_dtype
             )
             total_ms = cpu_ms + transfer_ms + gpu_ms
             records.append(
@@ -426,7 +457,9 @@ def benchmark_sequential(name, dataset, indices, tile_names, model, args):
     return records
 
 
-def benchmark_pipeline(name, dataset, indices, tile_names, model, args, num_workers):
+def benchmark_pipeline(
+    name, dataset, indices, tile_names, model, args, num_workers, autocast_dtype=None
+):
     device_type = "cuda" if str(args.device).startswith("cuda") else "cpu"
     subset = torch.utils.data.Subset(dataset, indices)
     loader_kwargs = dict(
@@ -458,7 +491,7 @@ def benchmark_pipeline(name, dataset, indices, tile_names, model, args, num_work
                 stall_ms = (time.perf_counter() - t0) * 1000.0
 
                 transfer_ms, gpu_ms, num_points = _timed_h2d_and_forward(
-                    model, input_dict, args, device_type
+                    model, input_dict, args, device_type, autocast_dtype
                 )
                 total_ms = stall_ms + transfer_ms + gpu_ms
                 records.append(
@@ -498,6 +531,17 @@ def benchmark_pipeline(name, dataset, indices, tile_names, model, args, num_work
     return records
 
 
+def resolve_autocast_dtype(cfg, args):
+    """None = fp32. --amp-from-config mirrors pointcept.utils.amp.eval_autocast."""
+    if args.amp_from_config:
+        if not getattr(cfg, "enable_amp_eval", False):
+            return None
+        from pointcept.utils.amp import AMP_DTYPE
+
+        return AMP_DTYPE[getattr(cfg, "amp_dtype", "float16")]
+    return torch.float16 if args.amp else None
+
+
 def benchmark_backbone(name, cfg, dataset, indices, tile_names, args):
     from pointcept.models.builder import build_model
 
@@ -505,10 +549,14 @@ def benchmark_backbone(name, cfg, dataset, indices, tile_names, args):
     model = build_model(cfg.model).to(args.device)
     model.eval()
     num_workers = resolve_num_workers(cfg, args)
+    autocast_dtype = resolve_autocast_dtype(cfg, args)
+    print(f"[bench][{name}] autocast dtype: {autocast_dtype or 'off (fp32)'}")
 
-    seq_records = benchmark_sequential(name, dataset, indices, tile_names, model, args)
+    seq_records = benchmark_sequential(
+        name, dataset, indices, tile_names, model, args, autocast_dtype
+    )
     pipe_records = benchmark_pipeline(
-        name, dataset, indices, tile_names, model, args, num_workers
+        name, dataset, indices, tile_names, model, args, num_workers, autocast_dtype
     )
 
     del model
@@ -641,17 +689,27 @@ def main():
     )
 
     cfg0, dataset0 = build_test_dataset(
-        cfg_paths[first_name], args.csv_manifest, args.split, name=first_name
+        cfg_paths[first_name],
+        args.csv_manifest,
+        args.split,
+        name=first_name,
+        data_root=args.data_root,
     )
-    tile_names = select_tile_names(
-        dataset0,
-        args.num_tiles,
-        args.seed,
-        args.tile_sample,
-        cfg_path=cfg_paths[first_name],
-        csv_manifest=args.csv_manifest,
-        split=args.split,
-    )
+    if args.tile_names_from:
+        with open(args.tile_names_from) as f:
+            tile_names = list(json.load(f)["tile_names"])
+        args.num_tiles = len(tile_names)
+        print(f"[bench] {len(tile_names)} tile names reused from {args.tile_names_from}")
+    else:
+        tile_names = select_tile_names(
+            dataset0,
+            args.num_tiles,
+            args.seed,
+            args.tile_sample,
+            cfg_path=cfg_paths[first_name],
+            csv_manifest=args.csv_manifest,
+            split=args.split,
+        )
     indices0 = resolve_indices(dataset0, tile_names, first_name)
     depts = dept_years(tile_names)
     print(
@@ -672,7 +730,11 @@ def main():
             cfg, dataset, indices = cfg0, dataset0, indices0
         else:
             cfg, dataset = build_test_dataset(
-                cfg_paths[name], args.csv_manifest, args.split, name=name
+                cfg_paths[name],
+                args.csv_manifest,
+                args.split,
+                name=name,
+                data_root=args.data_root,
             )
             indices = resolve_indices(dataset, tile_names, name)
         seq_records, pipe_records = benchmark_backbone(
