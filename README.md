@@ -143,6 +143,7 @@ test split, including APLS on the predicted road graphs (`network_apls_eval` in 
 | `multi-ptv3-v1m0-malibu3d.py` | PTv3 (4 GPUs) | Tab. 2 |
 | `multi-spunet-v1m0-malibu3d.py` | SpUNet (1 GPU) | Tab. 2 |
 | `multi-kpconvx-v1m0-malibu3d.py` | KPConvX (6 GPUs) | Tab. 2 |
+| `multi-volt-s-v1m0-malibu3d.py` | Volt-S on 0.3 m voxels (1.5 m patches), distilled from the SpUNet, EMA weights (1 GPU) | |
 | `pretrain-sonata-v1m2-malibu3d.py` | Sonata self-supervised pretraining (24 GPUs), the starting point of Sonata-FT | Tab. 2 |
 | `ablations/*.py` | LitePT-B without loss balancing, with GradNorm, natural habitat trained per point, land cover only, tested without RGB | Tab. 4 |
 | `probe/sonata-v1m2-malibu3d-lin*.py` | linear probes of a frozen Sonata on land cover | |
@@ -173,8 +174,8 @@ to download them, run them on a tile, probe or fine-tune them.
 
 ## 🔁 Downstream evaluation
 
-The frozen backbones are probed on DALES, H3D, ECLAIR, OpenGF and PureForest, next to a LitePT-B trained from
-scratch on each dataset (Tab. 3). Preprocessing: [docs/data.md](docs/data.md#downstream-datasets); configs and
+The frozen backbones are probed on DALES, H3D, ECLAIR, OpenGF (test region T1) and PureForest, next to a LitePT-B
+trained from scratch on each dataset (Tab. 3). Preprocessing: [docs/data.md](docs/data.md#downstream-datasets); configs and
 probing protocol: [docs/probing.md](docs/probing.md).
 
 ## 🗂️ Repository layout
@@ -186,7 +187,7 @@ configs/            one standalone config per experiment
   dales/ h3d/ eclair/ opengf/ pureforest/   downstream probes (Tab. 3) and their ablations/
 pointcept/
   datasets/         MALiBU3D and downstream datasets, transforms, preprocessing/ (data preparation scripts)
-  models/           LitePT, PTv3, Sonata, SpUNet, KPConvX, multitask and GridProbe heads, losses
+  models/           LitePT, PTv3, Sonata, SpUNet, KPConvX, Volt, multitask and GridProbe heads, losses
   engines/          trainers, testers and hooks (evaluation, checkpointing, logging)
   evaluation/       road network evaluation (mask -> graph, APLS)
   utils/            config, logging, metrics, optimizers and schedulers, multitask loss balancing
@@ -208,19 +209,21 @@ tests/              unit tests (pytest tests/)
 | PTv3 | TODO | TODO | TODO | TODO | TODO |
 | SpUNet | TODO | TODO | TODO | TODO | TODO |
 | KPConvX | TODO | TODO | TODO | TODO | TODO |
+| Volt-S (distilled from SpUNet) | TODO | TODO | TODO | TODO | TODO |
 
 
 ### Placeholder
-Linear probes of the frozen backbones (Tab. 3; macro-F1 on H3D, ground IoU on OpenGF, mIoU elsewhere; best probe in bold):
+Linear probes of the frozen backbones (Tab. 3; macro-F1 on H3D, ground IoU on OpenGF region T1, mIoU elsewhere; best probe in bold):
 
 | Backbone | DALES | H3D | ECLAIR | OpenGF | PureForest |
 |---|---|---|---|---|---|
-| Sonata (MALiBU3D SSL) | **76.0** | 71.4 | **75.8** | **90.6** | **75.3** |
-| KPConvX | 74.7 | **75.1** | 75.7 | 86.9 | 71.7 |
-| LitePT-B | 74.6 | 75.0 | 73.0 | 87.3 | 68.6 |
-| PTv3 | 70.2 | 69.9 | 69.4 | 87.1 | 67.6 |
-| SpUNet | 66.0 | 61.6 | 67.8 | 82.5 | 63.5 |
-| *LitePT-B from scratch* | *83.7* | *81.5* | *78.7* | *87.1* | *78.3* |
+| Sonata (MALiBU3D SSL) | **76.0** | 71.4 | **75.8** | TODO | **75.3** |
+| KPConvX | 74.7 | **75.1** | 75.7 | TODO | 71.7 |
+| LitePT-B | 74.6 | 75.0 | 73.0 | TODO | 68.6 |
+| PTv3 | 70.2 | 69.9 | 69.4 | TODO | 67.6 |
+| SpUNet | 66.0 | 61.6 | 67.8 | TODO | 63.5 |
+| Volt-S | TODO | TODO | TODO | TODO | TODO |
+| *LitePT-B from scratch* | *83.7* | *81.5* | *78.7* | TODO | *78.3* |
 
 ## 💳 Citation
 
