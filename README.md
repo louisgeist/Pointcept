@@ -217,12 +217,12 @@ Linear probes of the frozen backbones (Tab. 3; macro-F1 on H3D, ground IoU on Op
 
 | Backbone | DALES | H3D | ECLAIR | OpenGF | PureForest |
 |---|---|---|---|---|---|
-| Sonata (MALiBU3D SSL) | **76.0** | 71.4 | **75.8** | TODO | **75.3** |
-| KPConvX | 74.7 | **75.1** | 75.7 | TODO | 71.7 |
-| LitePT-B | 74.6 | 75.0 | 73.0 | TODO | 68.6 |
-| PTv3 | 70.2 | 69.9 | 69.4 | TODO | 67.6 |
-| SpUNet | 66.0 | 61.6 | 67.8 | TODO | 63.5 |
-| Volt-S | TODO | TODO | TODO | TODO | TODO |
+| Sonata (MALiBU3D SSL) | **76.0** | 71.4 | **75.8** | 90.2 | **75.3** |
+| KPConvX | 74.7 | **75.1** | 75.7 | **90.7** | 71.7 |
+| LitePT-B | 74.6 | 75.0 | 73.0 | 88.2 | 68.6 |
+| PTv3 | 70.2 | 69.9 | 69.4 | 88.1 | 67.6 |
+| SpUNet | 66.0 | 61.6 | 67.8 | 84.7 | 63.5 |
+| Volt-S | TODO | TODO | TODO | 89.0 | TODO |
 | *LitePT-B from scratch* | *83.7* | *81.5* | *78.7* | TODO | *78.3* |
 
 ## 💳 Citation
