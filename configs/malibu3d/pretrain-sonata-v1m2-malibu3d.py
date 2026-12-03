@@ -8,7 +8,7 @@ Inputs follow the supervised MALiBU3D models: coord features scaled by 0.01, z m
 lowest point of the tile (Z_MinShift + a random offset), and learned fill values for the RGB /
 intensity removed by the scene-level modality dropout (stored at the model root, loaded by the
 probe and fine-tuning configs).
-Released checkpoint (epoch 120): ckpt/sonata-pretrained/model.pth (see docs/checkpoints.md).
+Released checkpoint (epoch 140): ckpt/sonata-pretrained/model.pth (see docs/checkpoints.md).
 """
 
 _base_ = ["../_base_/default_runtime.py"]

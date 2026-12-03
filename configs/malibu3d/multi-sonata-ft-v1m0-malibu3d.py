@@ -64,7 +64,7 @@ wandb_project = "malibu3d_multi"
 # -----------------------------------------------------------------------------
 # Pretrained weight
 # -----------------------------------------------------------------------------
-# Sonata pretraining checkpoint (epoch 120 of the 150-epoch run), downloaded with
+# Sonata pretraining checkpoint (epoch 140 of the 150-epoch run), downloaded with
 #   hf download LouisGeist/MALiBU3D-backbones sonata-pretrained/model.pth --local-dir ckpt
 weight = "ckpt/sonata-pretrained/model.pth"
 
