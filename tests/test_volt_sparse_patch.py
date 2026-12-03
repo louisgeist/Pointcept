@@ -115,5 +115,38 @@ class TestGridPool(unittest.TestCase):
         self.assertTrue(torch.equal(out[same], out[0].expand(int(same.sum()), -1)))
 
 
+@unittest.skipUnless(_cuda_flash(), "needs CUDA + flash_attn")
+class TestProbeFeatures(unittest.TestCase):
+    def test_dec_plus_block_tokens(self):
+        from pointcept.models.volt.volt_base import Volt
+
+        torch.manual_seed(0)
+        kw = dict(in_channels=7, embed_dim=128, depth=2, num_heads=2, drop_path=0.0,
+                  stride=5, kernel_size=5, up_mlp_dim=32, qk_norm=True,
+                  grid_pool=3, sparse_patches=True)
+        model = Volt(**kw).cuda().eval()
+        idx = _sparse_scene(n_tokens_side=8, K=15, n_vox=20000).cuda()
+        data = dict(grid_coord=idx[:, 1:], feat=torch.randn(idx.shape[0], 7, device="cuda"),
+                    batch=idx[:, 0].long())
+        tokens = {}
+        model.blocks[1].register_forward_hook(lambda m, i, o: tokens.setdefault("b2", o))
+        with torch.no_grad():
+            plain = model(dict(data))
+            model.probe_features = ("dec", 2)
+            out = model(dict(data))
+        self.assertEqual(out.shape, (idx.shape[0], 32 + 128))
+        torch.testing.assert_close(out[:, :32], plain)
+        # Token part: the block-2 token of each voxel's 1.5 m patch (15 input voxels per axis).
+        key = torch.cat([idx[:, :1], idx[:, 1:] // 15], 1)
+        _, patch = torch.unique(key, dim=0, sorted=True, return_inverse=True)
+        torch.testing.assert_close(out[:, 32:], tokens["b2"][patch].to(out.dtype))
+
+    def test_rejects_bad_entries(self):
+        from pointcept.models.volt.volt_base import Volt
+
+        with self.assertRaises(ValueError):
+            Volt(in_channels=7, embed_dim=128, depth=2, num_heads=2, probe_features=("dec", 3))
+
+
 if __name__ == "__main__":
     unittest.main()

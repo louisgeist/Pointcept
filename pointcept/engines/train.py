@@ -705,7 +705,11 @@ class GridProbeTrainer(Trainer):
     active probe losses. Heads share no trainable parameters, so each head gets
     exactly its own gradient, but all probe graphs stay alive until the backward
     (about 440 MB per probe at batch_size=12, point_max=102400; ~100 probes fit on
-    an 80 GB GPU), which bounds the grid size.
+    an 80 GB GPU), which bounds the grid size. With cfg.grid_probe_backward =
+    "per_probe" each probe's loss is back-propagated right after it is computed
+    instead, which frees its graph at once: same gradients (the frozen backbone
+    forward runs without grad, so the probe graphs are disjoint), memory of one
+    probe graph instead of all of them. Needs a frozen backbone.
 
     The multitask-only options (grad_norm_lite, grad_norm,
     log_grad_norm_every_step, skip_nan_grad) are ignored by this trainer.
@@ -781,6 +785,9 @@ class GridProbeTrainer(Trainer):
         # every active probe's (optionally AMP-scaled) loss. This is faster than
         # one backward per probe; see the class docstring for the memory cost.
         raw_model = self._raw_model()
+        per_probe = getattr(self.cfg, "grid_probe_backward", "sum") == "per_probe"
+        if per_probe and not raw_model.freeze_backbone:
+            raise ValueError('grid_probe_backward="per_probe" needs freeze_backbone=True.')
         with torch.amp.autocast(
             "cuda",
             enabled=self.cfg.enable_amp, dtype=AMP_DTYPE[self.cfg.amp_dtype]
@@ -802,9 +809,14 @@ class GridProbeTrainer(Trainer):
                     input_dict.setdefault(name, target)
                     accum = self.cfg.gradient_accumulation_steps
                     if self.cfg.enable_amp:
-                        scaled_losses.append(self.scaler[name].scale(task_loss / accum))
+                        scaled = self.scaler[name].scale(task_loss / accum)
                     else:
-                        scaled_losses.append(task_loss / accum)
+                        scaled = task_loss / accum
+                    if per_probe:
+                        scaled.backward()
+                    else:
+                        scaled_losses.append(scaled)
+                    del task_loss, scaled
                 del logits
 
             if scaled_losses:

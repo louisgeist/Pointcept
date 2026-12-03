@@ -380,6 +380,62 @@ class TestPooledFeatureExtractor(unittest.TestCase):
         self.assertTrue(torch.equal(max_feat, torch.stack([feat[1], feat[4]])))
 
 
+class TestProbeChannelsAndStandardize(unittest.TestCase):
+    """Per-probe channel slices and fixed per-channel standardization (folded into the linear)."""
+
+    def _build(self, probes, **kwargs):
+        return GridProbeSegmentorV2(
+            probes=probes,
+            backbone_out_channels=6,
+            num_classes=3,
+            backbone=dict(type="_TestStochasticBackbone"),
+            **kwargs,
+        )
+
+    def test_standardize_equals_explicit(self):
+        torch.manual_seed(0)
+        mean, std = torch.randn(4), torch.rand(4) + 0.5
+        head = ProbeHead(4, 3, feat_norm="standardize", channel_stats=(mean, std))
+        x = torch.randn(10, 4) * 7
+        torch.testing.assert_close(head(x), head.linear((x - mean) / std))
+        self.assertIn("std_mean", head.state_dict())
+
+    def test_channel_slice_and_stats_per_probe(self):
+        torch.manual_seed(0)
+        stats = {"mean": torch.arange(6.0), "std": torch.arange(1.0, 7.0)}
+        model = self._build(
+            {
+                "a": dict(criteria=[], channels=(2, 6), feat_norm="standardize"),
+                "b": dict(criteria=[], channels=(0, 2)),
+            },
+            channel_stats=stats,
+        )
+        self.assertEqual(model.heads["a"].linear.in_features, 4)
+        self.assertEqual(model.heads["b"].linear.in_features, 2)
+        x = torch.randn(5, 6)
+        head = model.heads["a"]
+        torch.testing.assert_close(head(x), head.linear((x[:, 2:] - stats["mean"][2:]) / stats["std"][2:]))
+        torch.testing.assert_close(model.heads["b"](x), model.heads["b"].linear(x[:, :2]))
+
+    def test_block_norm_needs_aligned_slice(self):
+        with self.assertRaises(ValueError):
+            self._build({"a": dict(criteria=[], channels=(1, 6), input_norm="l2_block")},
+                        channel_blocks=(2, 4))
+        with self.assertRaises(ValueError):
+            self._build({"a": dict(criteria=[], channels=(2, 6), input_norm="l2")})
+        model = self._build({"a": dict(criteria=[], channels=(2, 6), input_norm="l2_block")},
+                            channel_blocks=(2, 4))
+        x = torch.randn(5, 6)
+        cache = _input_norm_cache(x, model.heads, ("a",), model.channel_blocks)
+        out = model.probe_logits("a", cache)
+        ref = model.heads["a"].linear(x[:, 2:] / x[:, 2:].norm(dim=-1, keepdim=True))
+        torch.testing.assert_close(out, ref)
+
+    def test_standardize_needs_stats(self):
+        with self.assertRaises(ValueError):
+            self._build({"a": dict(criteria=[], feat_norm="standardize")})
+
+
 if __name__ == "__main__":
     unittest.main()
 

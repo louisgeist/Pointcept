@@ -9,6 +9,9 @@ error (e.g. a rare outlier point far above the ground); two options, off by defa
   (mean feature per coarse voxel) and broadcasts its outputs back to the input voxels,
   so that a model at e.g. 0.3 m shares the 0.1 m data pipeline (and distillation
   teacher) of the other models.
+- probe_features: for frozen-backbone probing, return the concatenation of the listed
+  features instead of the decoder output alone: "dec" = decoder output (up_mlp_dim),
+  an int i = token after block i (1-based, embed_dim), copied to every voxel of its patch.
 """
 
 import flash_attn
@@ -234,8 +237,16 @@ class Volt(nn.Module):
         increase_drop_path=True,
         sparse_patches=False,
         grid_pool=1,
+        probe_features=None,
     ):
         super().__init__()
+        self.probe_features = tuple(probe_features) if probe_features else None
+        if self.probe_features is not None:
+            for k in self.probe_features:
+                if k != "dec" and not (isinstance(k, int) and 1 <= k <= depth):
+                    raise ValueError(
+                        f"probe_features entries must be 'dec' or a block index in [1, {depth}], got {k!r}"
+                    )
         norm_layer = nn.LayerNorm
         act_layer = nn.GELU
 
@@ -322,10 +333,23 @@ class Volt(nn.Module):
         cu_seqlens, max_seqlen = self.compute_seqlens(indices[:, 0])
         freqs_cis = self.pos_enc.compute_axial_cis_efficient(indices[:, 1:])
 
-        for blk in self.blocks:
+        taps = {}
+        tap_blocks = {k for k in (self.probe_features or ()) if k != "dec"}
+        for i, blk in enumerate(self.blocks, start=1):
             features = blk(features, freqs_cis, cu_seqlens, max_seqlen)
+            if i in tap_blocks:
+                taps[i] = features
 
         features = self.decoder(features, inverse, offset_id)
+        if self.probe_features is not None:
+            # Tokens are per patch: inverse maps each (pooled) voxel to its patch.
+            features = torch.cat(
+                [
+                    features if k == "dec" else taps[k][inverse].to(features.dtype)
+                    for k in self.probe_features
+                ],
+                dim=-1,
+            )
         if pool_inverse is not None:
             features = features[pool_inverse]
 
