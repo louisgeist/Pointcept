@@ -51,6 +51,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# build_seed_ensemble_config imports pointcept in this process (not only in train.py subprocesses).
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 GRID_RESULT = "grid_search_results.json"
 SEED_RESULT = "seed_ensemble_results.json"
