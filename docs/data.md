@@ -78,7 +78,7 @@ split. To validate on the whole validation split, add `--options data.val.strati
 | DALES | semantic segmentation, 8 classes | mIoU | [University of Dayton](https://www.udayton.edu/engineering/centers/vision_lab/research/was_data_analysis_and_processing/dale.php) (`DALESObjects` PLY release) |
 | H3D | semantic segmentation, 11 classes | macro-F1 | [IFP, University of Stuttgart](https://ifpwww.ifp.uni-stuttgart.de/benchmark/hessigheim/default.aspx) (epoch March 2018) |
 | ECLAIR | semantic segmentation, 11 classes | mIoU | [SharperShape/eclair-dataset](https://github.com/SharperShape/eclair-dataset) |
-| OpenGF | ground filtering | IoU of the ground class (Test II, without outliers) | [Nathan-UW/OpenGF](https://github.com/Nathan-UW/OpenGF) |
+| OpenGF | ground filtering | IoU of the ground class (Test I = region T1) | [Nathan-UW/OpenGF](https://github.com/Nathan-UW/OpenGF) |
 | PureForest | tile classification, 13 tree species | mIoU | [IGNF/PureForest](https://huggingface.co/datasets/IGNF/PureForest) |
 
 Preprocessing writes Pointcept scene folders under `data/<dataset>/{train,val,test}/`. `laspy` and `lazrs` read

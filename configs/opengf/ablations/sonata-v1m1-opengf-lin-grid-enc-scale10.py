@@ -10,7 +10,7 @@ nor normals: both are zero-filled; intensity is not used.
 GridProbe: 12 linear probes (CE + Lovasz, AdamW, wd=0, OneCycleLR, lr from 1e-4 to 5e-1) share one
 frozen-backbone forward; tools/sweep_then_seeds.py then re-trains the probe with the best validation
 mIoU with 10 seeds. Splits and outlier handling as in the other OpenGF configs (outliers merged into
-Non-ground for train/val, test on T2 without outliers); Mix3D is off.
+Non-ground for train/val, test on region T1); Mix3D is off.
 """
 
 _base_ = ["../../_base_/default_runtime.py"]
@@ -250,11 +250,11 @@ data = dict(
         type=dataset_type,
         split="test",
         data_root=data_root,
-        include_names="T2",  # Test II specifically (T1/T3 have no outlier points)
+        include_names="T1",  # Test I, as in the paper (T1 has no outlier points)
         transform=[
             dict(
                 type="DropSegmentClass", labels=[2]
-            ),  # Qin et al. CVPRW 2021 §4.5: Test II w/o outliers
+            ),  # Qin et al. CVPRW 2021 §4.5: outliers deleted (none in T1)
             dict(type="CenterShift", apply_z=True),
             dict(type="Z_MinShift"),
             dict(type="FixedScaleCoord", scale=coord_scale),

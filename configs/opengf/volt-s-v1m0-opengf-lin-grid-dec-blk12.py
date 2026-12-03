@@ -43,10 +43,6 @@ model = dict(
     ),
 )
 
-# Test on region T1 (paper table), not T2 as in the SpUNet base config. T1 has no outlier
-# points, so the base DropSegmentClass([2]) is a no-op there.
-data = dict(test=dict(include_names="T1"))
-
 wandb_run_name = (
     f"Volt-S GridProbe OpenGF dec+blk12 {backbone_out_channels}ch, 12 probes"
 )

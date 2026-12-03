@@ -5,9 +5,9 @@ fully-supervised" reference of Tab. 3 of the MALiBU3D paper.
 Single-task DefaultSegmentorV2 with the LitePT-B backbone of the MALiBU3D multitask model. Input
 features: coord + strength (OpenGF has no usable RGB; raw intensity scaled by 1/60000). Mix3D is
 off. Outlier points (raw label 2) are merged into Non-ground for training and validation (Qin et
-al., CVPRW 2021, Sec. 4.4); the test split is restricted to region T2 with outliers removed ("Test
-II w/o outliers", Sec. 4.5). To evaluate "Test II with outliers" or "Test I", use RemapSegment
-instead of DropSegmentClass and/or change include_names.
+al., CVPRW 2021, Sec. 4.4); the test split is region T1 ("Test I", Sec. 4.5), which has no outlier
+points. For Test II, set include_names="T2" (DropSegmentClass: without outliers, RemapSegment: with
+outliers).
 """
 
 # -----------------------------------------------------------------------------
@@ -249,11 +249,11 @@ data = dict(
         type=dataset_type,
         split="test",
         data_root=data_root,
-        include_names="T2",  # Test II specifically (T1/T3 have no outlier points)
+        include_names="T1",  # Test I, as in the paper (T1 has no outlier points)
         transform=[
             dict(
                 type="DropSegmentClass", labels=[2]
-            ),  # Qin et al. CVPRW 2021 §4.5: Test II w/o outliers (physically deleted, not merged)
+            ),  # Qin et al. CVPRW 2021 §4.5: outliers deleted, not merged (none in T1)
             dict(type="CenterShift", apply_z=True),
             dict(type="Z_MinShift"),
             dict(type="NormalizeColor"),

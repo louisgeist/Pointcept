@@ -13,8 +13,9 @@ mIoU with 10 seeds.
 OpenGF has no usable RGB: color is replaced by the checkpoint's learned mask value; raw intensity is
 scaled by 1/60000. Mix3D is off (mix_prob=0) for all OpenGF configs. Outlier points (raw label 2)
 are merged into Non-ground for training and validation (Qin et al., CVPRW 2021, Sec. 4.4); the test
-split is restricted to region T2 with outliers removed ("Test II w/o outliers", Sec. 4.5).
-skip_test=True leaves testing to the seed phase.
+split is region T1 ("Test I", Sec. 4.5), which has no outlier points. For Test II, set
+include_names="T2" (DropSegmentClass: without outliers, RemapSegment: with outliers). skip_test=True
+leaves testing to the seed phase.
 """
 
 _base_ = ["../_base_/default_runtime.py"]
@@ -270,11 +271,11 @@ data = dict(
         type=dataset_type,
         split="test",
         data_root=data_root,
-        include_names="T2",  # Test II specifically (T1/T3 have no outlier points)
+        include_names="T1",  # Test I, as in the paper (T1 has no outlier points)
         transform=[
             dict(
                 type="DropSegmentClass", labels=[2]
-            ),  # Qin et al. CVPRW 2021 §4.5: Test II w/o outliers (physically deleted, not merged)
+            ),  # Qin et al. CVPRW 2021 §4.5: outliers deleted, not merged (none in T1)
             dict(type="CenterShift", apply_z=True),
             dict(type="Z_MinShift"),
             dict(type="FillMissingFeat", feat_key="color", feat_dim=3),
