@@ -143,7 +143,7 @@ test split, including APLS on the predicted road graphs (`network_apls_eval` in 
 | `multi-ptv3-v1m0-malibu3d.py` | PTv3 (4 GPUs) | Tab. 2 |
 | `multi-spunet-v1m0-malibu3d.py` | SpUNet (1 GPU) | Tab. 2 |
 | `multi-kpconvx-v1m0-malibu3d.py` | KPConvX (6 GPUs) | Tab. 2 |
-| `multi-volt-s-v1m0-malibu3d.py` | Volt-S on 0.3 m voxels (1.5 m patches), distilled from the SpUNet, EMA weights (1 GPU) | |
+| `multi-volt-s-v1m0-malibu3d.py` | Volt-S on 0.3 m voxels (1.5 m patches), distilled from the SpUNet, EMA weights (1 GPU) | Tab. 2 |
 | `pretrain-sonata-v1m2-malibu3d.py` | Sonata self-supervised pretraining (24 GPUs), the starting point of Sonata-FT | Tab. 2 |
 | `ablations/*.py` | LitePT-B without loss balancing, with GradNorm, natural habitat trained per point, land cover only, tested without RGB | Tab. 4 |
 | `probe/sonata-v1m2-malibu3d-lin*.py` | linear probes of a frozen Sonata on land cover | |
@@ -200,30 +200,33 @@ tests/              unit tests (pytest tests/)
 
 ## 📊 Results
 
-### MALiBU3D test split (Tab. 2):
+### MALiBU3D test split (Tab. 2)
 
 | Model | Land cover mIoU ↑ | APLS ↑ | Natural habitat TV ↓ | Forest IoU ↑ | Elevation MAE (m) ↓ |
 |---|---|---|---|---|---|
-| Sonata (SSL + fine-tuning) | TODO | TODO | TODO | TODO | TODO |
-| LitePT-B | TODO | TODO | TODO | TODO | TODO |
-| PTv3 | TODO | TODO | TODO | TODO | TODO |
-| SpUNet | TODO | TODO | TODO | TODO | TODO |
-| KPConvX | TODO | TODO | TODO | TODO | TODO |
-| Volt-S (distilled from SpUNet) | TODO | TODO | TODO | TODO | TODO |
+| Sonata (SSL + fine-tuning) | **71.6** | **45.6** | 25.7 | **87.3** | 0.97 |
+| LitePT-B | 71.5 | 41.6 | **25.5** | 86.8 | 1.07 |
+| PTv3 | 67.5 | 42.6 | 27.7 | 86.6 | 0.99 |
+| SpUNet | 68.4 | 40.3 | 27.6 | 86.6 | **0.97** |
+| KPConvX | 66.7 | 38.5 | 29.4 | 84.4 | 1.04 |
+| Volt-S (distilled from SpUNet) | 68.2 | 43.0 | 26.5 | 85.9 | 1.03 |
 
+Best value in bold.
 
-### Placeholder
-Linear probes of the frozen backbones (Tab. 3; macro-F1 on H3D, ground IoU on OpenGF region T1, mIoU elsewhere; best probe in bold):
+### Downstream linear probes (Tab. 3)
 
-| Backbone | DALES | H3D | ECLAIR | OpenGF | PureForest |
+Linear probes of the frozen backbones, mean over 10 seeds (one L-BFGS probe on PureForest); macro-F1 on H3D,
+ground IoU on OpenGF Test I (region T1), mIoU elsewhere; best probe in bold:
+
+| Backbone | DALES | H3D | ECLAIR | PureForest | OpenGF |
 |---|---|---|---|---|---|
-| Sonata (MALiBU3D SSL) | **76.0** | 71.4 | **75.8** | 90.2 | **75.3** |
-| KPConvX | 74.7 | **75.1** | 75.7 | **90.7** | 71.7 |
-| LitePT-B | 74.6 | 75.0 | 73.0 | 88.2 | 68.6 |
-| PTv3 | 70.2 | 69.9 | 69.4 | 88.1 | 67.6 |
-| SpUNet | 66.0 | 61.6 | 67.8 | 84.7 | 63.5 |
-| Volt-S | TODO | TODO | TODO | 89.0 | TODO |
-| *LitePT-B from scratch* | *83.7* | *81.5* | *78.7* | TODO | *78.3* |
+| Sonata (MALiBU3D SSL) | **77.0** | 72.2 | **77.4** | 67.4 | 90.2 |
+| LitePT-B | 75.7 | 75.2 | 76.1 | **71.6** | 88.2 |
+| KPConvX | 73.9 | **75.9** | 75.9 | 71.3 | **90.7** |
+| PTv3 | 70.6 | 69.4 | 68.3 | 67.3 | 88.1 |
+| Volt-S | 71.6 | 65.9 | 60.4 | 64.1 | 89.0 |
+| SpUNet | 67.6 | 63.3 | 65.1 | 66.8 | 84.7 |
+| *LitePT-B from scratch* | *83.7* | *81.5* | *78.7* | *78.3* | *89.7* |
 
 ## 💳 Citation
 
