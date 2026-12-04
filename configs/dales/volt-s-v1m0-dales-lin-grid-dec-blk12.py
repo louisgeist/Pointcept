@@ -45,5 +45,5 @@ model = dict(
 
 
 wandb_run_name = (
-    f"Volt-S GridProbe DALES dec+blk12 {backbone_out_channels}ch, 12 probes"
+    f"Volt-S GridProbe DALES decoder + last-block token {backbone_out_channels}ch, 12 probes"
 )

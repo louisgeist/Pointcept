@@ -15,10 +15,6 @@ _base_ = ["../../_base_/default_runtime.py"]
 # Run-level settings
 # -----------------------------------------------------------------------------
 
-# Logging parameters
-grp_exp = 1
-num_exp = 1
-
 # Hardware parameters
 num_gpu = 1
 num_worker = 8 * num_gpu
@@ -48,8 +44,8 @@ feat_keys = ["coord", "color", "strength"]
 coord_feat_scale = 0.01
 
 # Wandb parameters
-wandb_run_name = f"LPT-B segment {grp_exp}.{num_exp} iter={total_iters}"
-wandb_project = "malibu3d_segment"
+wandb_run_name = f"LPT-B segment iter={total_iters}"
+wandb_project = "malibu3d"
 
 # -----------------------------------------------------------------------------
 # Single-task configuration

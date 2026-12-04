@@ -16,10 +16,6 @@ _base_ = ["../_base_/default_runtime.py"]
 # Run-level settings
 # -----------------------------------------------------------------------------
 
-# Logging parameters
-grp_exp = 1
-num_exp = 1
-
 # Hardware parameters
 num_gpu = 1
 num_worker = 8 * num_gpu
@@ -53,8 +49,8 @@ coord_feat_scale = 0.01
 test_single_fragment = True
 
 # Wandb parameters
-wandb_run_name = f"H3D LitePT-B semseg from-scratch ({grp_exp}.{num_exp}) lr={lr}"
-wandb_project = "pointcept_h3d"
+wandb_run_name = f"H3D LitePT-B semseg from-scratch lr={lr}"
+wandb_project = "malibu3d_h3d"
 
 log_test_f1 = True
 

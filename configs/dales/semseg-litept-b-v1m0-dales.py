@@ -16,10 +16,6 @@ _base_ = ["../_base_/default_runtime.py"]
 # Run-level settings
 # -----------------------------------------------------------------------------
 
-# Logging parameters
-grp_exp = 1
-num_exp = 1
-
 # Hardware parameters
 num_gpu = 1
 num_worker = 8 * num_gpu
@@ -39,7 +35,6 @@ lr = 1e-3
 epoch = 1000
 eval_epoch = 100
 
-
 # Dataset / task
 num_classes = 8
 ignore_index = 8
@@ -54,8 +49,8 @@ strength_feat_scale = 1 / 60000
 test_single_fragment = True
 
 # Wandb parameters
-wandb_run_name = f"DALES LitePT-B semseg ({grp_exp}.{num_exp}) lr={lr}"
-wandb_project = "pointcept_dales"
+wandb_run_name = f"DALES LitePT-B semseg lr={lr}"
+wandb_project = "malibu3d_dales"
 
 # -----------------------------------------------------------------------------
 # Hooks

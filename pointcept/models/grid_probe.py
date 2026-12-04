@@ -79,7 +79,7 @@ _INPUT_NORM_P = {
     "l2_block": 2,
     "linf_block": float("inf"),
 }
-_FEAT_NORM_TYPES = frozenset((None, "batchnorm", "layernorm", "standardize"))
+_FEAT_NORM_TYPES = frozenset((None, "batchnorm", "layernorm"))
 
 
 def _pnorm_scale(x, p, eps):
@@ -186,11 +186,6 @@ class ProbeHead(nn.Module):
     channels=(start, end): the probe reads only that contiguous slice of the
     shared feature (a view, no copy), so probes on different feature subsets
     can share one backbone forward.
-
-    feat_norm="standardize": fixed per-channel standardization (x - mean) / std
-    with precomputed statistics (`channel_stats`, buffers saved in the
-    checkpoint), folded into the linear layer instead of materializing the
-    standardized features: same model and gradients, no extra activation memory.
     """
 
     def __init__(
@@ -203,7 +198,6 @@ class ProbeHead(nn.Module):
         eps=1e-6,
         channel_blocks=None,
         channels=None,
-        channel_stats=None,
     ):
         super().__init__()
         self.channels = tuple(int(c) for c in channels) if channels is not None else None
@@ -218,17 +212,6 @@ class ProbeHead(nn.Module):
         self.input_norm = input_norm
         self.eps = eps
         self.channel_blocks = channel_blocks
-        self.standardize = feat_norm == "standardize"
-        if self.standardize:
-            if channel_stats is None:
-                raise ValueError('feat_norm="standardize" needs channel_stats (mean, std).')
-            mean, std = (torch.as_tensor(t, dtype=torch.float32).flatten() for t in channel_stats)
-            if mean.numel() != in_channels or std.numel() != in_channels:
-                raise ValueError(
-                    f"channel_stats must have {in_channels} channels, got {mean.numel()}/{std.numel()}."
-                )
-            self.register_buffer("std_mean", mean)
-            self.register_buffer("std_inv", 1.0 / std.clamp_min(eps))
         if feat_norm == "batchnorm":
             self.norm = nn.BatchNorm1d(in_channels)
         elif feat_norm == "layernorm":
@@ -247,11 +230,6 @@ class ProbeHead(nn.Module):
             feat = feat[..., self.channels[0] : self.channels[1]]
         feat = self.norm(feat)
         feat = self.dropout(feat)
-        if self.standardize:
-            # W (x - m) / s + b == (W / s) x + (b - (W / s) m)
-            weight = self.linear.weight * self.std_inv
-            bias = self.linear.bias - weight @ self.std_mean
-            return F.linear(feat, weight, bias)
         return self.linear(feat)
 
 
@@ -262,8 +240,7 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
     probes: Mapping[str, dict], each entry:
       - input_norm: None | "l1" | "l2" | "linf" | "l1_block" | "l2_block" |
         "linf_block" (see _unitsphere); the "_block" kinds need channel_blocks.
-      - feat_norm: None | "batchnorm" | "layernorm" | "standardize" (fixed
-        per-channel statistics from ``channel_stats``, see ProbeHead)
+      - feat_norm: None | "batchnorm" | "layernorm"
       - channels: optional (start, end) slice of the shared feature read by
         this probe (after drop_leading_channels); with a "*_block" input_norm
         it must start and end on channel_blocks boundaries
@@ -317,7 +294,6 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
         channel_blocks=None,
         spconv_native_algo=False,
         spconv_fp32=False,
-        channel_stats=None,
     ):
         super().__init__()
         if not isinstance(probes, Mapping) or len(probes) == 0:
@@ -363,20 +339,6 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
                 "channel_blocks must be set when any probe uses a '*_block' input_norm."
             )
 
-        stats = None
-        if channel_stats is not None:
-            # Path to a torch file {"mean": (C,), "std": (C,)} over the probe input
-            # (after drop_leading_channels), or such a dict.
-            stats = (
-                torch.load(channel_stats, map_location="cpu", weights_only=True)
-                if isinstance(channel_stats, str)
-                else channel_stats
-            )
-            stats = {k: torch.as_tensor(stats[k], dtype=torch.float32).flatten() for k in ("mean", "std")}
-            if stats["mean"].numel() != probe_in_channels:
-                raise ValueError(
-                    f"channel_stats has {stats['mean'].numel()} channels, probe input has {probe_in_channels}."
-                )
         block_edges = None
         if self.channel_blocks is not None:
             block_edges = {0}
@@ -409,11 +371,6 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
                         f"probe {name}: channels {channels} must start and end on channel_blocks "
                         f"boundaries {sorted(block_edges)} with input_norm={norm!r}."
                     )
-            head_stats = None
-            if probe_cfg.get("feat_norm") == "standardize":
-                if stats is None:
-                    raise ValueError(f'probe {name}: feat_norm="standardize" needs channel_stats on the model.')
-                head_stats = (stats["mean"][start:end], stats["std"][start:end])
             self.heads[name] = ProbeHead(
                 in_channels=end - start,
                 num_classes=probe_cfg.get("num_classes", self.num_classes),
@@ -422,7 +379,6 @@ class GridProbeSegmentorV2(nn.Module, LearnedMaskedFeatMixin):
                 dropout=probe_cfg.get("dropout", 0.0),
                 channel_blocks=self.channel_blocks,
                 channels=channels,
-                channel_stats=head_stats,
             )
             self.criteria_by_task[name] = build_criteria(probe_cfg.get("criteria"))
 

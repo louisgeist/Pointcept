@@ -16,9 +16,6 @@ intensity is scaled by 1/60000 to the MALiBU3D [0, 1] range.
 
 _base_ = ["../_base_/default_runtime.py"]
 
-grp_exp = 1
-num_exp = 2
-
 num_classes = 11
 ignore_index = -1
 grid_size = 0.1
@@ -49,7 +46,7 @@ data_root = "data/eclair"
 
 weight = "ckpt/ptv3/model.pth"
 
-wandb_project = f"pointcept_{dataset_type[:-7].lower()}"
+wandb_project = "malibu3d_eclair"
 
 hooks = [
     dict(
@@ -160,9 +157,8 @@ del _loss_name, _criteria, _lr_name, _lr, _wd_name, _wd, _do_name, _dropout
 del _norm_name, _input_norm, _fn_name, _feat_norm, _opt_name, _opt_type
 del _optimizer, _name
 
-
 wandb_run_name = (
-    f"PT-v3-malibu GridProbe ECLAIR {grp_exp}.{num_exp} enc multiscale {backbone_out_channels}ch, "
+    f"PT-v3-malibu GridProbe ECLAIR enc multiscale {backbone_out_channels}ch, "
     f"AdamW/wd0/OneCycleLR warmup5%, {len(probes)} probes, epoch={epoch}"
 )
 

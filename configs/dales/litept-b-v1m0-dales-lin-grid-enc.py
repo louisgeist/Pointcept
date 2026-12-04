@@ -17,9 +17,6 @@ test split; skip_test=True leaves testing to the seed phase.
 
 _base_ = ["../_base_/default_runtime.py"]
 
-grp_exp = 1
-num_exp = 2
-
 num_classes = 8
 ignore_index = 8
 grid_size = 0.1
@@ -52,7 +49,7 @@ data_root = "data/dales"
 
 weight = "ckpt/litept-b/model.pth"
 
-wandb_project = f"pointcept_{dataset_type[:-7].lower()}"
+wandb_project = "malibu3d_dales"
 
 # Hooks. Order matters: GridProbeEvaluator before the checkpoint savers, and
 # GridProbeWinnerSelector last (frees the per-probe optimizers, picks the best probe
@@ -140,7 +137,7 @@ probes = {
 del _criteria, _lrs
 
 wandb_run_name = (
-    f"LitePT-B GridProbe DALES {grp_exp}.{num_exp} encoder multiscale 1386ch, "
+    f"LitePT-B GridProbe DALES encoder multiscale 1386ch, "
     f"{len(probes)} probes, epoch={epoch}"
 )
 

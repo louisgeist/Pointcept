@@ -24,7 +24,7 @@ Every point has its intensity and aerial RGB, and the supervision covers five ta
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="./media/landcover.jpg" alt="Land cover"><br><b>🏘️ Land cover</b>: 15 classes per point (mIoU)</td>
+    <td align="center" width="50%"><img src="./media/landcover.jpg" alt="Land cover"><br><b>🏘️ Land cover</b>: 15 point-wise classes (mIoU)</td>
     <td align="center" width="50%"><img src="./media/road.jpg" alt="Road network"><br><b>🛣️ Road network</b>: 1 m raster, evaluated as a graph (APLS)</td>
   </tr>
   <tr>
@@ -43,12 +43,12 @@ Every point has its intensity and aerial RGB, and the supervision covers five ta
 | 🌍 **2,213 km²** over 2,499 regions of metropolitan France |
 | ☁️ **59.5 billion** points, with intensity and aerial RGB |
 | 🎯 **5 tasks**: point, raster, graph and tile-level targets |
-| 🤖 **5 baselines** trained on all tasks at once (Sonata, LitePT-B, PTv3, SpUNet, KPConvX) |
+| 🤖 **Multitask baselines** trained on all tasks at once (Sonata, LitePT-B, PTv3, SpUNet, KPConvX, Volt-S) |
 | 🔁 **5 downstream datasets** to probe the frozen backbones (DALES, H3D, ECLAIR, OpenGF, PureForest) |
 
 </div>
 
-This repository holds the code of the paper: data loading, the five multitask baselines, their evaluation, and the
+This repository holds the code of the paper: data loading, the multitask baselines, their evaluation, and the
 linear probing of the frozen backbones on downstream datasets. It is built on [Pointcept](https://github.com/Pointcept/Pointcept)
 (forked at commit [`81ab8f5`](https://github.com/Pointcept/Pointcept/commit/81ab8f5c4781bf63ed76d6e97e2d7241e4ceffc8)),
 with the models and datasets the benchmark does not use removed.
@@ -138,13 +138,13 @@ test split, including APLS on the predicted road graphs (`network_apls_eval` in 
 
 | Config | Model | Paper |
 |---|---|---|
-| `multi-sonata-ft-v1m0-malibu3d.py` | Sonata fine-tuned on the five tasks (1 GPU) | Tab. 2 |
-| `multi-litept-b-v1m0-malibu3d.py` | LitePT-B (1 GPU) | Tab. 2 |
-| `multi-ptv3-v1m0-malibu3d.py` | PTv3 (4 GPUs) | Tab. 2 |
-| `multi-spunet-v1m0-malibu3d.py` | SpUNet (1 GPU) | Tab. 2 |
-| `multi-kpconvx-v1m0-malibu3d.py` | KPConvX (6 GPUs) | Tab. 2 |
-| `multi-volt-s-v1m0-malibu3d.py` | Volt-S on 0.3 m voxels (1.5 m patches), distilled from the SpUNet, EMA weights (1 GPU) | Tab. 2 |
-| `pretrain-sonata-v1m2-malibu3d.py` | Sonata self-supervised pretraining (24 GPUs), the starting point of Sonata-FT | Tab. 2 |
+| `pretrain-sonata-v1m2-malibu3d.py` | Sonata self-supervised pretraining, the starting point of Sonata-FT | Tab. 2 |
+| `multi-sonata-ft-v1m0-malibu3d.py` | Sonata fine-tuned on the five tasks | Tab. 2 |
+| `multi-litept-b-v1m0-malibu3d.py` | LitePT-B | Tab. 2 |
+| `multi-ptv3-v1m0-malibu3d.py` | PTv3 | Tab. 2 |
+| `multi-spunet-v1m0-malibu3d.py` | SpUNet | Tab. 2 |
+| `multi-kpconvx-v1m0-malibu3d.py` | KPConvX | Tab. 2 |
+| `multi-volt-s-v1m0-malibu3d.py` | Volt-S on 0.3 m voxels (1.5 m patches), distilled from the SpUNet, EMA weights | Tab. 2 |
 | `ablations/*.py` | LitePT-B without loss balancing, with GradNorm, natural habitat trained per point, land cover only, tested without RGB | Tab. 4 |
 | `probe/sonata-v1m2-malibu3d-lin*.py` | linear probes of a frozen Sonata on land cover | |
 
@@ -211,12 +211,10 @@ tests/              unit tests (pytest tests/)
 | KPConvX | 66.7 | 38.5 | 29.4 | 84.4 | 1.04 |
 | Volt-S (distilled from SpUNet) | 68.2 | 43.0 | 26.5 | 85.9 | 1.03 |
 
-Best value in bold.
-
 ### Downstream linear probes (Tab. 3)
 
 Linear probes of the frozen backbones, mean over 10 seeds (one L-BFGS probe on PureForest); macro-F1 on H3D,
-ground IoU on OpenGF Test I (region T1), mIoU elsewhere; best probe in bold:
+ground IoU on OpenGF Test I (region T1), mIoU elsewhere:
 
 | Backbone | DALES | H3D | ECLAIR | PureForest | OpenGF |
 |---|---|---|---|---|---|
@@ -231,12 +229,13 @@ ground IoU on OpenGF Test I (region T1), mIoU elsewhere; best probe in bold:
 ## 💳 Citation
 
 ```bibtex
-@article{geist2026malibu3d,
-  title   = {{MALiBU3D}: {A} Multitask Aerial {LiDAR} Benchmark for Large-Scale {3D} Scene Understanding},
-  author  = {Geist, Louis and Vincent, Elliot and Chebbi, Mohamed Ali and Garioud, Anatol and Gonthier, Nicolas
-             and Giordano, S{\'e}bastien and David, Nicolas and Wegner, Jan Dirk and Landrieu, Loic and Robert, Damien},
-  journal = {arXiv preprint arXiv:XXXX.XXXXX},
-  year    = {2026}
+@inproceedings{geist2027malibu3d,
+  title     = {{MALiBU3D}: A Multitask Aerial {LiDAR} Benchmark for Large-Scale {3D} Scene Understanding},
+  author    = {Geist, Louis and Vincent, Elliot and Chebbi, Mohamed Ali and
+               Garioud, Anatol and Gonthier, Nicolas and Giordano, S{\'e}bastien and
+               David, Nicolas and Wegner, Jan Dirk and Landrieu, Loic and Robert, Damien},
+  booktitle = {International Conference on 3D Vision (3DV)},
+  year      = {2027},
 }
 ```
 

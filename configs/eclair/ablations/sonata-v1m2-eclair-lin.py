@@ -33,7 +33,7 @@ eval_epoch = 10
 
 feat_keys = ["coord", "color", "strength"]
 
-wandb_project = "eclair_sonata"
+wandb_project = "malibu3d_eclair"
 wandb_run_name = (
     f"Sonata-v1m2 lin probe ECLAIR | bs={batch_size} | " f"epoch={epoch} | lr=1e-2"
 )

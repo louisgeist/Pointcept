@@ -16,9 +16,6 @@ validation runs on the test split.
 
 _base_ = ["../_base_/default_runtime.py"]
 
-grp_exp = 1
-num_exp = 4
-
 num_classes = 8
 ignore_index = 8
 grid_size = 0.1
@@ -50,7 +47,7 @@ data_root = "data/dales"
 
 weight = "ckpt/sonata-pretrained/model.pth"
 
-wandb_project = f"pointcept_{dataset_type[:-7].lower()}"
+wandb_project = "malibu3d_dales"
 
 # Hooks. Order matters: GridProbeEvaluator before the checkpoint savers, and
 # GridProbeWinnerSelector last (frees the per-probe optimizers, picks the best probe
@@ -132,9 +129,8 @@ probes = {
 }
 del _criteria, _lrs
 
-
 wandb_run_name = (
-    f"Sonata GridProbe DALES {grp_exp}.{num_exp} encoder multiscale 1232ch, "
+    f"Sonata GridProbe DALES encoder multiscale 1232ch, "
     f"{len(probes)} probes, epoch={epoch}"
 )
 

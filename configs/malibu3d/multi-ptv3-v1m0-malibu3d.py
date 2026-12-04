@@ -19,10 +19,6 @@ _base_ = ["../_base_/default_runtime.py"]
 # Run-level settings
 # -----------------------------------------------------------------------------
 
-# Logging parameters
-grp_exp = 1
-num_exp = 1
-
 log_grad_norm_every_step = False
 grad_norm_lite = True
 grad_norm_lite_interval = 100
@@ -59,8 +55,8 @@ feat_keys = ["coord", "color", "strength"]
 coord_feat_scale = 0.01
 
 # Wandb parameters
-wandb_run_name = f"ptv3 multi {grp_exp}.{num_exp} iter={total_iters}"
-wandb_project = "malibu3d_multi"
+wandb_run_name = f"ptv3 multi iter={total_iters}"
+wandb_project = "malibu3d"
 
 # -----------------------------------------------------------------------------
 # Multitask configuration: targets, losses, task weights
@@ -164,7 +160,6 @@ model = dict(
     task_criteria=task_criteria,
     task_weights=task_weights,
 )
-
 
 # -----------------------------------------------------------------------------
 # Optimizer / scheduler

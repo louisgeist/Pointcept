@@ -66,7 +66,7 @@ iter_per_epoch = 1000
 evaluate = False
 eval_every = 1
 
-wandb_project = "malibu3d_sonata"
+wandb_project = "malibu3d"
 wandb_run_name = (
     f"Sonata-v1m2 pretrain MALiBU3D | bs={batch_size} | grid={grid_size} | "
     f"iters={total_iters}"

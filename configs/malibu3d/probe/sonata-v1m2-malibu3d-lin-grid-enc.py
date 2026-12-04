@@ -38,7 +38,7 @@ eval_every = 2
 coord_feat_scale = 0.01  # must match the Sonata pretraining (coord features x 0.01)
 feat_keys = ["coord", "color", "strength"]
 
-wandb_project = "malibu3d_sonata"
+wandb_project = "malibu3d"
 wandb_run_name = (
     f"Sonata-v1m2 grid-probe MALiBU3D segment | bs={batch_size} | "
     f"iters={total_iters}"

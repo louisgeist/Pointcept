@@ -19,10 +19,6 @@ _base_ = ["../_base_/default_runtime.py"]
 # Run-level settings
 # -----------------------------------------------------------------------------
 
-# Logging parameters
-grp_exp = 1
-num_exp = 1
-
 # Hardware parameters
 num_gpu = 1
 num_worker = 8 * num_gpu
@@ -44,7 +40,6 @@ lr = 1e-3
 epoch = 200  # OpenGF has ~5x more train tiles than DALES (1000 epochs): similar iteration count
 eval_epoch = 20
 
-
 # Dataset / task
 num_classes = 2
 ignore_index = 2  # unreachable after RemapSegment merges raw label 2 into 1
@@ -61,8 +56,8 @@ strength_feat_scale = (
 test_single_fragment = True
 
 # Wandb parameters
-wandb_run_name = f"OpenGF LitePT-B semseg ({grp_exp}.{num_exp}) lr={lr}"
-wandb_project = "pointcept_opengf"
+wandb_run_name = f"OpenGF LitePT-B semseg lr={lr}"
+wandb_project = "malibu3d_opengf"
 
 # -----------------------------------------------------------------------------
 # Hooks

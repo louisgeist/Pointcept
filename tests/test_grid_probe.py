@@ -392,29 +392,18 @@ class TestProbeChannelsAndStandardize(unittest.TestCase):
             **kwargs,
         )
 
-    def test_standardize_equals_explicit(self):
+    def test_channel_slice_per_probe(self):
         torch.manual_seed(0)
-        mean, std = torch.randn(4), torch.rand(4) + 0.5
-        head = ProbeHead(4, 3, feat_norm="standardize", channel_stats=(mean, std))
-        x = torch.randn(10, 4) * 7
-        torch.testing.assert_close(head(x), head.linear((x - mean) / std))
-        self.assertIn("std_mean", head.state_dict())
-
-    def test_channel_slice_and_stats_per_probe(self):
-        torch.manual_seed(0)
-        stats = {"mean": torch.arange(6.0), "std": torch.arange(1.0, 7.0)}
         model = self._build(
             {
-                "a": dict(criteria=[], channels=(2, 6), feat_norm="standardize"),
+                "a": dict(criteria=[], channels=(2, 6)),
                 "b": dict(criteria=[], channels=(0, 2)),
-            },
-            channel_stats=stats,
+            }
         )
         self.assertEqual(model.heads["a"].linear.in_features, 4)
         self.assertEqual(model.heads["b"].linear.in_features, 2)
         x = torch.randn(5, 6)
-        head = model.heads["a"]
-        torch.testing.assert_close(head(x), head.linear((x[:, 2:] - stats["mean"][2:]) / stats["std"][2:]))
+        torch.testing.assert_close(model.heads["a"](x), model.heads["a"].linear(x[:, 2:]))
         torch.testing.assert_close(model.heads["b"](x), model.heads["b"].linear(x[:, :2]))
 
     def test_block_norm_needs_aligned_slice(self):
@@ -430,10 +419,6 @@ class TestProbeChannelsAndStandardize(unittest.TestCase):
         out = model.probe_logits("a", cache)
         ref = model.heads["a"].linear(x[:, 2:] / x[:, 2:].norm(dim=-1, keepdim=True))
         torch.testing.assert_close(out, ref)
-
-    def test_standardize_needs_stats(self):
-        with self.assertRaises(ValueError):
-            self._build({"a": dict(criteria=[], feat_norm="standardize")})
 
 
 if __name__ == "__main__":

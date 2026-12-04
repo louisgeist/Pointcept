@@ -20,9 +20,6 @@ Intensity unchanged. Otherwise identical to h3d/litept-b-v1m0-h3d-lin-grid-enc.p
 
 _base_ = ["../_base_/default_runtime.py"]
 
-grp_exp = 1
-num_exp = 2
-
 num_classes = 11
 ignore_index = 11
 grid_size = 0.1
@@ -54,7 +51,7 @@ data_root = "data/h3d"
 
 weight = "ckpt/litept-b/model.pth"
 
-wandb_project = f"pointcept_{dataset_type[:-7].lower()}"
+wandb_project = "malibu3d_h3d"
 
 # Hooks. Order matters: GridProbeEvaluator before the checkpoint savers, and
 # GridProbeWinnerSelector last (frees the per-probe optimizers, picks the best probe
@@ -175,7 +172,7 @@ del _norm_name, _input_norm, _fn_name, _feat_norm, _opt_name, _opt_type
 del _wu_name, _pct_start, _optimizer, _name
 
 wandb_run_name = (
-    f"LitePT-B GridProbe H3D {grp_exp}.{num_exp} enc multiscale {backbone_out_channels}ch, "
+    f"LitePT-B GridProbe H3D enc multiscale {backbone_out_channels}ch, "
     f"AdamW/wd0/OneCycleLR warmup5%, {len(probes)} probes, epoch={epoch}"
 )
 

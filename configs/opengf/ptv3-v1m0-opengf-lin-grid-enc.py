@@ -20,9 +20,6 @@ leaves testing to the seed phase.
 
 _base_ = ["../_base_/default_runtime.py"]
 
-grp_exp = 1
-num_exp = 1
-
 num_classes = 2
 ignore_index = 2  # unreachable after RemapSegment merges raw label 2 into 1
 grid_size = 0.1
@@ -57,7 +54,7 @@ data_root = "data/opengf"
 
 weight = "ckpt/ptv3/model.pth"
 
-wandb_project = f"pointcept_{dataset_type[:-7].lower()}"
+wandb_project = "malibu3d_opengf"
 
 # Hooks. Order matters: GridProbeEvaluator before the checkpoint savers, and
 # GridProbeWinnerSelector last (frees the per-probe optimizers, picks the best probe
@@ -138,7 +135,7 @@ probes = {
 del _criteria, _lrs
 
 wandb_run_name = (
-    f"PT-v3-malibu GridProbe OpenGF {grp_exp}.{num_exp} enc multiscale {backbone_out_channels}ch, "
+    f"PT-v3-malibu GridProbe OpenGF enc multiscale {backbone_out_channels}ch, "
     f"{len(probes)} probes, epoch={epoch}"
 )
 

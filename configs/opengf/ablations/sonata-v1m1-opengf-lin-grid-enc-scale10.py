@@ -15,9 +15,6 @@ Non-ground for train/val, test on region T1); Mix3D is off.
 
 _base_ = ["../../_base_/default_runtime.py"]
 
-grp_exp = 1
-num_exp = 1
-
 num_classes = 2
 ignore_index = 2  # unreachable after RemapSegment merges raw label 2 into 1
 grid_size = 0.02
@@ -49,7 +46,7 @@ data_root = "data/opengf"
 
 weight = "ckpt/sonata/pretrain-sonata-v1m1-0-base.pth"
 
-wandb_project = f"pointcept_{dataset_type[:-7].lower()}"
+wandb_project = "malibu3d_opengf"
 
 hooks = [
     dict(
@@ -119,7 +116,7 @@ probes = {
 del _criteria, _lrs
 
 wandb_run_name = (
-    f"Sonata-v1m1 indoor GridProbe OpenGF {grp_exp}.{num_exp} HF pretrain, "
+    f"Sonata-v1m1 indoor GridProbe OpenGF HF pretrain, "
     f"enc {backbone_out_channels}ch, coord/10, {len(probes)} probes, epoch={epoch}"
 )
 

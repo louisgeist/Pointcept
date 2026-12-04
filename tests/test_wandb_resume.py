@@ -94,10 +94,10 @@ class TestFetchLastHistoryStep(unittest.TestCase):
         api = MagicMock()
         api.run.return_value = SimpleNamespace(lastHistoryStep=752)
         self.assertEqual(
-            fetch_last_history_step("malibu3d_multi", "abc123xy", api=api),
+            fetch_last_history_step("malibu3d", "abc123xy", api=api),
             752,
         )
-        api.run.assert_called_once_with("malibu3d_multi/abc123xy")
+        api.run.assert_called_once_with("malibu3d/abc123xy")
 
     def test_includes_entity_in_path(self):
         api = MagicMock()
@@ -119,7 +119,7 @@ class TestBumpOnResume(unittest.TestCase):
         logger = _FakeLogger()
         out = bump_wandb_step_on_resume(
             run,
-            project="malibu3d_multi",
+            project="malibu3d",
             run_id="abc123xy",
             logger=logger,
             api=api,
@@ -137,7 +137,7 @@ class TestBumpOnResume(unittest.TestCase):
         logger = _FakeLogger()
         out = bump_wandb_step_on_resume(
             run,
-            project="malibu3d_multi",
+            project="malibu3d",
             run_id="abc123xy",
             logger=logger,
             api=api,
@@ -155,7 +155,7 @@ class TestBumpOnResume(unittest.TestCase):
         logger = _FakeLogger()
         out = bump_wandb_step_on_resume(
             run,
-            project="malibu3d_multi",
+            project="malibu3d",
             run_id="abc123xy",
             logger=logger,
             api=api,

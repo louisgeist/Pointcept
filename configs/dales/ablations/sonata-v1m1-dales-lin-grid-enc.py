@@ -14,9 +14,6 @@ mIoU with 10 seeds. DALES has no validation split, so validation runs on the tes
 
 _base_ = ["../../_base_/default_runtime.py"]
 
-grp_exp = 1
-num_exp = 1
-
 num_classes = 8
 ignore_index = 8
 grid_size = 0.02
@@ -48,7 +45,7 @@ data_root = "data/dales"
 
 weight = "ckpt/sonata/pretrain-sonata-v1m1-0-base.pth"
 
-wandb_project = f"pointcept_{dataset_type[:-7].lower()}"
+wandb_project = "malibu3d_dales"
 
 hooks = [
     dict(
@@ -153,7 +150,7 @@ del _norm_name, _input_norm, _fn_name, _feat_norm, _opt_name, _opt_type
 del _wu_name, _pct_start, _optimizer, _name
 
 wandb_run_name = (
-    f"Sonata-v1m1 indoor GridProbe DALES {grp_exp}.{num_exp} HF pretrain, "
+    f"Sonata-v1m1 indoor GridProbe DALES HF pretrain, "
     f"enc {backbone_out_channels}ch, coord/10, {len(probes)} probes, epoch={epoch}"
 )
 

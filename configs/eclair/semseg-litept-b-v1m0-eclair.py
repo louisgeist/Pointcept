@@ -17,10 +17,6 @@ _base_ = ["../_base_/default_runtime.py"]
 # Run-level settings
 # -----------------------------------------------------------------------------
 
-# Logging parameters
-grp_exp = 1
-num_exp = 1
-
 # Hardware parameters
 num_gpu = 1
 num_worker = 24
@@ -48,9 +44,9 @@ strength_feat_scale = 1 / 60000  # raw uint16 intensity -> MALiBU3D [0,1] conven
 
 # Wandb parameters
 wandb_run_name = (
-    f"ECLAIR LitePT-B semseg from-scratch ({grp_exp}.{num_exp}) epoch={epoch}"
+    f"ECLAIR LitePT-B semseg from-scratch epoch={epoch}"
 )
-wandb_project = "pointcept_eclair"
+wandb_project = "malibu3d_eclair"
 
 # -----------------------------------------------------------------------------
 # Task configuration (single "segment" task, MultiTaskSegmentorV2 wiring)

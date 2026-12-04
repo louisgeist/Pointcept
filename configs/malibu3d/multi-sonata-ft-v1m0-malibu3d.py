@@ -20,10 +20,6 @@ _base_ = ["../_base_/default_runtime.py"]
 # Run-level settings
 # -----------------------------------------------------------------------------
 
-# Logging parameters
-grp_exp = 1
-num_exp = 1
-
 log_grad_norm_every_step = False
 grad_norm_lite = True
 grad_norm_lite_interval = 100
@@ -58,8 +54,8 @@ feat_keys = ["coord", "color", "strength"]
 coord_feat_scale = 0.01
 
 # Wandb parameters
-wandb_run_name = f"Sonata-FT multi {grp_exp}.{num_exp} iter={total_iters}"
-wandb_project = "malibu3d_multi"
+wandb_run_name = f"Sonata-FT multi iter={total_iters}"
+wandb_project = "malibu3d"
 
 # -----------------------------------------------------------------------------
 # Pretrained weight
@@ -185,7 +181,6 @@ model = dict(
     # Full fine-tuning (the probe/ configs freeze the backbone instead).
     freeze_backbone=False,
 )
-
 
 # -----------------------------------------------------------------------------
 # Optimizer / scheduler
