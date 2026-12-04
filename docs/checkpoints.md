@@ -11,11 +11,14 @@ mIoU table: see that page). Every checkpoint is rebuilt from a **default config 
 | `ptv3/` | 46.2 M | `multi-ptv3-v1m0-malibu3d.py` | 4 GPUs, batch 12 (3/GPU), SyncBN |
 | `spunet/` | 42.3 M | `multi-spunet-v1m0-malibu3d.py` | 1 GPU, batch 12 |
 | `kpconvx/` | 13.6 M | `multi-kpconvx-v1m0-malibu3d.py` | 6 GPUs, batch 24 (4/GPU), SyncBN |
+| `volt-s/` | 23.7 M | `multi-volt-s-v1m0-malibu3d.py` | 1 GPU, batch 12 |
 | `sonata-pretrained/` | 108.5 M | `probe/sonata-v1m2-malibu3d-lin-grid-enc.py` (backbone only) | SSL pre-training, `pretrain-sonata-v1m2-malibu3d.py` |
 
-The five multitask models (all but `sonata-pretrained`) hold a backbone and the heads of the eight targets
+The six multitask models (all but `sonata-pretrained`) hold a backbone and the heads of the eight targets
 (`segment`, `forest_2d`, `elevation`, four `nathab_*` axes, `network`). `sonata-pretrained` is the Sonata
-student backbone without any head. All supervised runs: 200k iterations, AMP.
+student backbone without any head. All supervised runs: 200k iterations, AMP. `volt-s` holds the EMA weights
+(the ones validated and tested), without the training-only distillation teacher (the multitask SpUNet) and its
+head: build it with `model.teacher=None`.
 
 ## 1. Download
 
@@ -47,7 +50,7 @@ prefix; the repository's `CheckpointLoader` accepts both forms.
 
 ## 2. Forward pass on a tile
 
-Environment: see *Installation* in the [README](../README.md) (spconv, and flash-attn for PTv3 and Sonata). A GPU
+Environment: see *Installation* in the [README](../README.md) (spconv, and flash-attn for PTv3, Sonata and Volt). A GPU
 is required.
 
 `tools/forward_example.py` builds the model from its config, loads the weights (downloaded from the
@@ -75,7 +78,7 @@ elevation                  mean=6.51 std=7.11 min=-0.35 max=24.55
 - `--tile` is the tile directory name as listed in `tiles.csv` (or in a CSV with a subset of its rows, passed with
   `--csv-manifest`); the tile must be on disk under `data/malibu3d/`. The example uses the toy region installed by
   the *Quick start* of the [README](../README.md).
-- `--model` is one of `sonata-ft litept-b ptv3 spunet kpconvx sonata-pretrained`. `sonata-pretrained` has no head:
+- `--model` is one of `sonata-ft litept-b ptv3 spunet kpconvx volt-s sonata-pretrained`. `sonata-pretrained` has no head:
   the script prints the backbone features (`(N, 1232)`).
 - `--max-points N` keeps the N voxels nearest the tile centre (fits any GPU); `0` runs the whole tile.
 - `--save` writes the voxel coordinates and the predictions (`<task>_pred`, or `feat`) to a `.npz`.

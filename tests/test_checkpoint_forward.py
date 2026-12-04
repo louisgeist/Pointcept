@@ -20,7 +20,7 @@ TOY_CSV = "data/malibu3d/tiles_toy.csv"
 TOY_DIR = "data/malibu3d/test/D075-2021_LIDARHD/UU-S1-4"
 TILES = ("D075-2021_UU-S1-4_3-3", "D075-2021_UU-S1-4_4-2")
 MAX_POINTS = 30000
-# Lowest values over the five multitask checkpoints on these tiles: acc 0.78, mIoU 0.68, elevation MAE at most
+# Lowest values over the multitask checkpoints on these tiles: acc 0.78, mIoU 0.68, elevation MAE at most
 # 0.1x the MAE of a constant prediction. The thresholds only catch real breakage.
 SEG_ACC_MIN = 0.70
 SEG_MIOU_MIN = 0.55

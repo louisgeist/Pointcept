@@ -34,11 +34,15 @@ CONFIGS = {  # released folder -> default config of this repository
     "ptv3": "configs/malibu3d/multi-ptv3-v1m0-malibu3d.py",
     "spunet": "configs/malibu3d/multi-spunet-v1m0-malibu3d.py",
     "kpconvx": "configs/malibu3d/multi-kpconvx-v1m0-malibu3d.py",
+    "volt-s": "configs/malibu3d/multi-volt-s-v1m0-malibu3d.py",
     "sonata-pretrained": "configs/malibu3d/probe/sonata-v1m2-malibu3d-lin-grid-enc.py",
 }
 
 
 def load_model(name, weight, cfg):
+    if name == "volt-s":
+        # the distillation teacher (multitask SpUNet) and its head are training-only: not in the release
+        cfg.model.teacher = None
     model = build_model(cfg.model).cuda()
     sd = torch.load(weight, map_location="cpu", weights_only=True)["state_dict"]
     if name == "sonata-pretrained":

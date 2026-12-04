@@ -168,7 +168,7 @@ The placeholders and a local example are described in the config, next to `probe
 
 ## 💾 Pretrained checkpoints
 
-The six backbones of Tab. 2 (five multitask models with their heads, and the self-supervised Sonata) are on
+The seven backbones of Tab. 2 (six multitask models with their heads, and the self-supervised Sonata) are on
 [Hugging Face](https://huggingface.co/LouisGeist/MALiBU3D-backbones). See [docs/checkpoints.md](docs/checkpoints.md)
 to download them, run them on a tile, probe or fine-tune them.
 

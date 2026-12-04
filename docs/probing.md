@@ -29,8 +29,8 @@ Each step is an ordinary `tools/train.py` run, so a single grid can also be laun
 `python tools/train.py --config-file <grid config> --num-gpus 1`. The script skips a step whose result file
 already exists and resumes an interrupted one from its last checkpoint.
 
-Volt-S has no hierarchical encoder: its probes (`configs/<dataset>/volt-s-v1m0-<dataset>-lin-grid-dec-blk12.py`,
-`configs/pureforest/probe-volt-s-v1m0-pureforest-dec-blk12.py`) take the decoder output (128 channels) concatenated
+Volt-S has no hierarchical encoder: its probes (`configs/<dataset>/volt-s-v1m0-<dataset>-lin-grid.py`,
+`configs/pureforest/probe-volt-s-v1m0-pureforest.py`) take the decoder output (128 channels) concatenated
 with the token of the last transformer block (384 channels, copied to the voxels of its 1.5 m patch).
 
 The configs load the released checkpoints from `ckpt/<name>/model.pth` (see [checkpoints.md](checkpoints.md)).
