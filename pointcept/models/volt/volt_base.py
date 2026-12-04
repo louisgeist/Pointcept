@@ -1,8 +1,9 @@
 """
 Ported from Volt (https://github.com/YilmazKadir/Volt, commit 8dcd608, MIT License,
-Copyright (c) 2026 Kadir Yilmaz), pointcept/models/volt/volt_base.py. Changes: RoPE patch
-indices saturate at the table size (1024 x 1024 x 512 patches) instead of raising an index
-error (e.g. a rare outlier point far above the ground); two options, off by default:
+Copyright (c) 2026 Kadir Yilmaz), pointcept/models/volt/volt_base.py. Changes:
+- always on: RoPE patch indices saturate at the table size (1024 x 1024 x 512 patches)
+  instead of raising an index error (e.g. a rare outlier point far above the ground);
+three options, off by default:
 - sparse_patches: tokenizer / detokenizer products over occupied voxels only (same
   parameters and math, see sparse_patch.py), for large kernel_size on sparse scenes;
 - grid_pool: Volt runs on voxels grid_pool times coarser than the input grid_coord
